@@ -1,0 +1,76 @@
+{
+  "uid": "chat-api-perf",
+  "title": "Chat Backend Load & Performance Monitor",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "HTTP Requests / sec by Status Class",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "rate(chat_http_requests_total[30s])", "legendFormat": "{{class}}" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "HTTP Latency Quantiles (ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "chat_http_request_duration_ms", "legendFormat": "q={{quantile}}" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Active Requests & Event Loop Lag (ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        { "expr": "chat_http_active_requests", "legendFormat": "active_requests" },
+        { "expr": "chat_nodejs_event_loop_lag_ms{stat=\"p95\"}", "legendFormat": "event_loop_p95_ms" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Node.js Memory (MB) & CPU (%)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        { "expr": "chat_nodejs_memory_mb", "legendFormat": "mem_{{type}}_mb" },
+        { "expr": "chat_nodejs_cpu_percent", "legendFormat": "cpu_percent" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Neon PostgreSQL Pool Connections",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [
+        { "expr": "chat_pg_pool_connections", "legendFormat": "pg_{{state}}" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "PostgreSQL & Firestore p95 Latency (ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [
+        { "expr": "chat_pg_query_duration_ms{quantile=\"0.95\"}", "legendFormat": "pg_p95_ms" },
+        { "expr": "chat_firestore_duration_ms", "legendFormat": "firestore_{{type}}_p95_ms" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Per-Route p95 Latency (ms)",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 24 },
+      "targets": [
+        { "expr": "chat_http_route_p95_ms", "legendFormat": "{{route}}" }
+      ]
+    }
+  ]
+}

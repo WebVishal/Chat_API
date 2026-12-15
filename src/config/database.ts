@@ -1,6 +1,7 @@
 import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
 import { getEnv } from './env';
 import { logger } from '../utils/logger';
+import { recordPgQuery, registerPoolStatsProvider } from '../utils/metrics';
 
 let pool: Pool | null = null;
 
@@ -20,14 +21,22 @@ export function getPool(): Pool {
   if (!pool) {
     const env = getEnv();
     const useSsl = shouldUseSsl(env.DATABASE_URL, env.NODE_ENV);
+    const maxConnections = Number(process.env.PG_POOL_MAX ?? 10);
 
     pool = new Pool({
       connectionString: env.DATABASE_URL,
       ssl: useSsl ? { rejectUnauthorized: true } : undefined,
-      max: 10,
+      max: Number.isInteger(maxConnections) && maxConnections > 0 ? maxConnections : 10,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 10_000,
     });
+
+    registerPoolStatsProvider(() => ({
+      totalCount: pool?.totalCount ?? 0,
+      idleCount: pool?.idleCount ?? 0,
+      waitingCount: pool?.waitingCount ?? 0,
+      maxConnections: Number.isInteger(maxConnections) && maxConnections > 0 ? maxConnections : 10,
+    }));
 
     pool.on('error', (error: Error) => {
       logger.error('Unexpected PostgreSQL pool error', { message: error.message });
@@ -41,7 +50,15 @@ export async function query<T extends QueryResultRow>(
   text: string,
   params: readonly unknown[] = [],
 ): Promise<QueryResult<T>> {
-  return getPool().query<T>(text, [...params]);
+  const start = process.hrtime.bigint();
+  try {
+    const result = await getPool().query<T>(text, [...params]);
+    recordPgQuery(Number(process.hrtime.bigint() - start) / 1e6, false);
+    return result;
+  } catch (error) {
+    recordPgQuery(Number(process.hrtime.bigint() - start) / 1e6, true);
+    throw error;
+  }
 }
 
 export async function withTransaction<T>(

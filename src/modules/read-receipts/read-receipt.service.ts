@@ -3,6 +3,7 @@ import { getFirestoreDb } from '../../config/firebase';
 import { ApiError } from '../../utils/ApiError';
 import { timestampToIso } from '../../utils/firestore';
 import { logger } from '../../utils/logger';
+import { recordFirestoreOp } from '../../utils/metrics';
 import { chatService, ChatService } from '../chats/chat.service';
 import { FirestoreMessageDocument } from '../messages/message.types';
 
@@ -40,6 +41,7 @@ export class ReadReceiptService {
       .doc(input.messageId);
     const receiptRef = messageRef.collection('readReceipts').doc(input.userId);
 
+    const fsStart = process.hrtime.bigint();
     try {
       const existingReadAt = await db.runTransaction<string | null>(async (transaction) => {
         const messageSnap = await transaction.get(messageRef);
@@ -67,6 +69,7 @@ export class ReadReceiptService {
       });
 
       if (existingReadAt) {
+        recordFirestoreOp('read', Number(process.hrtime.bigint() - fsStart) / 1e6, false);
         return {
           messageId: input.messageId,
           userId: input.userId,
@@ -75,6 +78,7 @@ export class ReadReceiptService {
       }
 
       const persistedSnap = await receiptRef.get();
+      recordFirestoreOp('write', Number(process.hrtime.bigint() - fsStart) / 1e6, false);
       const persistedData = persistedSnap.data() as FirestoreReadReceiptDocument | undefined;
       const readAt = timestampToIso(persistedData?.readAt) ?? new Date().toISOString();
 
@@ -88,6 +92,7 @@ export class ReadReceiptService {
         throw error;
       }
 
+      recordFirestoreOp('write', Number(process.hrtime.bigint() - fsStart) / 1e6, true);
       logger.error('Failed to mark message as read in Firestore', {
         chatId: input.chatId,
         messageId: input.messageId,

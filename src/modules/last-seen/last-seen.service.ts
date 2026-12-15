@@ -3,6 +3,7 @@ import { getFirestoreDb } from '../../config/firebase';
 import { ApiError } from '../../utils/ApiError';
 import { compareMessagePosition, timestampToIso } from '../../utils/firestore';
 import { logger } from '../../utils/logger';
+import { recordFirestoreOp } from '../../utils/metrics';
 import { chatService, ChatService } from '../chats/chat.service';
 import { FirestoreMessageDocument } from '../messages/message.types';
 
@@ -40,6 +41,7 @@ export class LastSeenService {
     const targetMessageRef = messagesCollection.doc(input.messageId);
     const lastSeenRef = chatRef.collection('lastSeen').doc(input.userId);
 
+    const fsStart = process.hrtime.bigint();
     try {
       const unchangedLastSeenAt = await db.runTransaction<string | null>(async (transaction) => {
         const targetMessageSnap = await transaction.get(targetMessageRef);
@@ -99,6 +101,7 @@ export class LastSeenService {
       });
 
       if (unchangedLastSeenAt) {
+        recordFirestoreOp('read', Number(process.hrtime.bigint() - fsStart) / 1e6, false);
         return {
           userId: input.userId,
           lastSeenMessageId: input.messageId,
@@ -107,6 +110,7 @@ export class LastSeenService {
       }
 
       const persistedSnap = await lastSeenRef.get();
+      recordFirestoreOp('write', Number(process.hrtime.bigint() - fsStart) / 1e6, false);
       const persistedData = persistedSnap.data() as FirestoreLastSeenDocument | undefined;
       const lastSeenAt = timestampToIso(persistedData?.lastSeenAt) ?? new Date().toISOString();
 
@@ -120,6 +124,7 @@ export class LastSeenService {
         throw error;
       }
 
+      recordFirestoreOp('write', Number(process.hrtime.bigint() - fsStart) / 1e6, true);
       logger.error('Failed to update last seen message in Firestore', {
         chatId: input.chatId,
         userId: input.userId,

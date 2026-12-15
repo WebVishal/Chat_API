@@ -66,6 +66,36 @@ export class UserRepository {
     );
     return result.rows[0]?.exists === true;
   }
+
+  async findAll(): Promise<UserRecord[]> {
+    const result = await query<UserRow>(
+      `
+        SELECT id, name, email, created_at, updated_at
+        FROM users
+        ORDER BY created_at DESC
+        LIMIT 100
+      `,
+    );
+    return result.rows.map(mapUserRow);
+  }
+
+  async create(input: { name: string; email: string }): Promise<UserRecord> {
+    const result = await query<UserRow>(
+      `
+        INSERT INTO users (name, email)
+        VALUES ($1, $2)
+        RETURNING id, name, email, created_at, updated_at
+      `,
+      [input.name, input.email.toLowerCase()],
+    );
+
+    const row = result.rows[0];
+    if (!row) {
+      throw new Error('Failed to create user');
+    }
+
+    return mapUserRow(row);
+  }
 }
 
 export const userRepository = new UserRepository();

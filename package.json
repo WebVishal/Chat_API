@@ -15,7 +15,22 @@
     "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"database/**/*.ts\"",
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
-    "test:coverage": "jest --coverage --runInBand"
+    "test:coverage": "jest --coverage --runInBand",
+    "frontend:dev": "npm --prefix frontend run dev",
+    "frontend:build": "npm --prefix frontend run build",
+    "deploy:hosting": "npm --prefix frontend run build && npx firebase-tools deploy --only hosting",
+    "load:setup": "node load-tests/scripts/setup-test-data.js",
+    "load:api-smoke": "node load-tests/scripts/run-k6.js smoke api-smoke",
+    "load:smoke": "node load-tests/scripts/run-k6.js smoke",
+    "load:normal": "node load-tests/scripts/run-k6.js normal",
+    "load:medium": "node load-tests/scripts/run-k6.js medium",
+    "load:300": "node load-tests/scripts/run-k6.js target",
+    "load:500": "node load-tests/scripts/run-k6.js heavy",
+    "load:stress": "node load-tests/scripts/run-k6.js stress",
+    "load:endurance": "node load-tests/scripts/run-k6.js endurance",
+    "load:consistency": "node load-tests/scripts/consistency-check.js",
+    "load:report": "node load-tests/scripts/generate-report.js",
+    "load:cleanup": "node load-tests/scripts/cleanup-test-data.js"
   },
   "engines": {
     "node": ">=20.0.0"

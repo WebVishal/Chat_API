@@ -3,6 +3,7 @@ import { getFirestoreDb } from '../../config/firebase';
 import { ApiError } from '../../utils/ApiError';
 import { timestampToIso } from '../../utils/firestore';
 import { logger } from '../../utils/logger';
+import { recordFirestoreOp } from '../../utils/metrics';
 import { chatRepository, ChatRepository } from '../chats/chat.repository';
 import { chatService, ChatService } from '../chats/chat.service';
 import {
@@ -28,6 +29,7 @@ export class MessageService {
     const messagesCollection = db.collection('chats').doc(input.chatId).collection('messages');
     const docRef = messagesCollection.doc();
 
+    const fsStart = process.hrtime.bigint();
     try {
       await docRef.set({
         senderId: input.senderId,
@@ -36,7 +38,9 @@ export class MessageService {
         updatedAt: null,
         deletedAt: null,
       });
+      recordFirestoreOp('write', Number(process.hrtime.bigint() - fsStart) / 1e6, false);
     } catch (error) {
+      recordFirestoreOp('write', Number(process.hrtime.bigint() - fsStart) / 1e6, true);
       logger.error('Failed to persist message in Firestore', {
         chatId: input.chatId,
         senderId: input.senderId,
@@ -73,6 +77,7 @@ export class MessageService {
     const db = this.getDb();
     const messagesCollection = db.collection('chats').doc(input.chatId).collection('messages');
 
+    const fsStart = process.hrtime.bigint();
     try {
       let messagesQuery = messagesCollection
         .orderBy('createdAt', 'desc')
@@ -87,6 +92,7 @@ export class MessageService {
       }
 
       const snapshot = await messagesQuery.limit(input.limit + 1).get();
+      recordFirestoreOp('read', Number(process.hrtime.bigint() - fsStart) / 1e6, false);
       const hasMore = snapshot.docs.length > input.limit;
       const pageDocs = hasMore ? snapshot.docs.slice(0, input.limit) : snapshot.docs;
 
@@ -122,6 +128,7 @@ export class MessageService {
         throw error;
       }
 
+      recordFirestoreOp('read', Number(process.hrtime.bigint() - fsStart) / 1e6, true);
       logger.error('Failed to fetch messages from Firestore', {
         chatId: input.chatId,
         error: error instanceof Error ? error.message : String(error),

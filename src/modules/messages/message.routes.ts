@@ -11,9 +11,12 @@ import {
   sendMessageBodySchema,
 } from './message.validation';
 
+const rateLimitWindowMs = Number(process.env.SEND_MESSAGE_RATE_LIMIT_WINDOW_MS ?? 60_000);
+const rateLimitMax = Number(process.env.SEND_MESSAGE_RATE_LIMIT_MAX ?? 60);
+
 const sendMessageRateLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 60,
+  windowMs: Number.isFinite(rateLimitWindowMs) && rateLimitWindowMs > 0 ? rateLimitWindowMs : 60_000,
+  max: Number.isFinite(rateLimitMax) && rateLimitMax > 0 ? rateLimitMax : 60,
   standardHeaders: true,
   legacyHeaders: false,
   skip: () => process.env.NODE_ENV === 'test',

@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { ApiError, ErrorCode } from '../utils/ApiError';
 import { logger } from '../utils/logger';
+import { recordUnhandledError } from '../utils/metrics';
 
 interface PgLikeError extends Error {
   code?: string;
@@ -93,6 +94,7 @@ export function errorMiddleware(
   }
 
   if (apiError.statusCode >= 500) {
+    recordUnhandledError();
     logger.error('Unhandled request error', {
       method: req.method,
       path: req.originalUrl,

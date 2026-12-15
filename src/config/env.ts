@@ -4,8 +4,29 @@ import { z } from 'zod';
 dotenv.config();
 
 function normalizePrivateKey(rawKey: string): string {
-  const trimmed = rawKey.trim().replace(/^"(.*)"$/, '$1');
-  return trimmed.replace(/\\n/g, '\n');
+  let normalized = rawKey.trim();
+
+  // Strip a trailing comma if copied directly from a Firebase service account JSON file.
+  if (normalized.endsWith(',')) {
+    normalized = normalized.slice(0, -1).trim();
+  }
+
+  // Strip matching outer single or double quotes (including multiline values).
+  if (
+    (normalized.startsWith('"') && normalized.endsWith('"')) ||
+    (normalized.startsWith("'") && normalized.endsWith("'"))
+  ) {
+    normalized = normalized.slice(1, -1);
+  }
+
+  normalized = normalized
+    .replace(/\\r\\n/g, '\n')
+    .replace(/\\n/g, '\n')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .trim();
+
+  return normalized;
 }
 
 const envSchema = z.object({

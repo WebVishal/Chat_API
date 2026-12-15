@@ -1,9 +1,16 @@
 # Dependencies
 node_modules/
+frontend/node_modules/
 
 # Build outputs
 dist/
+frontend/dist/
 coverage/
+.firebase/
+load-tests/data/*.json
+load-tests/reports/*
+!load-tests/reports/.gitkeep
+frontend/
 
 # Environment variables & secrets
 .env
